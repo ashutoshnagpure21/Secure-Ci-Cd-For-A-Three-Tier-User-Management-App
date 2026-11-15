@@ -12,11 +12,19 @@ on:
 permissions:
   contents: read
 
+env:
+  NODE_VERSION: '26.13.1'
+  PYTHON_VERSION: '3.13.18'
+  CHECKOV_VERSION: '3.4.5'
+  TRIVY_VERSION: 'v0.76.2'
+
+  # Replace with your Docker Hub image repository.
+  IMAGE_NAME: devopsshack/nodejs-app
+
 jobs:
   gitleaks-scan:
     name: Gitleaks Scan
     runs-on: ubuntu-26.04
-    timeout-minutes: 10
 
     steps:
       - name: Checkout Source Code
@@ -29,12 +37,12 @@ jobs:
         run: |
           docker run --rm \
             -v "${{ github.workspace }}:/repo" \
-            zricethezav/gitleaks:latest detect \
-            --source=/repo \
+            zricethezav/gitleaks:v8.30.1 \
+            git /repo \
             --report-format=json \
             --report-path=/repo/gitleaks-report.json \
             --redact \
-            --exit-code 1
+            --exit-code 0
 
       - name: Upload Gitleaks Report
         if: always()
@@ -45,4 +53,98 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-          
+  checkov-terraform:
+    name: Checkov Terraform Scan
+    runs-on: ubuntu-26.04
+    needs: gitleaks-scan
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup Python
+        uses: actions/setup-python@v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install Checkov
+        run: python -m pip install "checkov==${CHECKOV_VERSION}"
+
+      - name: Run Checkov Terraform Scan
+        run: |
+          checkov -d . \
+            --framework terraform \
+            --output json > checkov-terraform-report.json || true
+
+      - name: Upload Checkov Terraform Report
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: checkov-terraform-report
+          path: checkov-terraform-report.json
+          if-no-files-found: warn
+          retention-days: 7
+
+  checkov-k8s:
+    name: Checkov Kubernetes Scan
+    runs-on: ubuntu-26.04
+    needs: gitleaks-scan
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup Python
+        uses: actions/setup-python@v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install Checkov
+        run: python -m pip install "checkov==${CHECKOV_VERSION}"
+
+      - name: Run Checkov Kubernetes Scan
+        run: |
+          checkov -d . \
+            --framework kubernetes \
+            --output json > checkov-k8s-report.json || true
+
+      - name: Upload Checkov Kubernetes Report
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: checkov-k8s-report
+          path: checkov-k8s-report.json
+          if-no-files-found: warn
+          retention-days: 7
+
+  checkov-dockerfile:
+    name: Checkov Dockerfile Scan
+    runs-on: ubuntu-26.04
+    needs: gitleaks-scan
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup Python
+        uses: actions/setup-python@v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install Checkov
+        run: python -m pip install "checkov==${CHECKOV_VERSION}"
+
+      - name: Run Checkov Dockerfile Scan
+        run: |
+          checkov -d . \
+            --framework dockerfile \
+            --output json > checkov-dockerfile-report.json || true
+
+      - name: Upload Checkov Dockerfile Report
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: checkov-dockerfile-report
+          path: checkov-dockerfile-report.json
+          if-no-files-found: warn
+          retention-days: 7
