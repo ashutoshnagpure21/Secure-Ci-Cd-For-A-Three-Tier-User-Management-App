@@ -414,3 +414,30 @@ jobs:
         env:
           QUALITY_GATE_STATUS: ${{ steps.sonarqube-quality-gate-check.outputs.quality-gate-status }}
         run: echo "Quality Gate status is ${QUALITY_GATE_STATUS}"
+        
+  client-build:
+    name: Client Build
+    runs-on: ubuntu-26.04
+    needs: client-test
+
+    defaults:
+      run:
+        working-directory: client
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - name: Install Client Dependencies
+        run: npm ci
+
+      - name: Build Client
+        run: npm run build --if-present
+        
