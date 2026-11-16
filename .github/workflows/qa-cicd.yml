@@ -19,7 +19,7 @@ env:
   TRIVY_VERSION: 'v0.76.2'
 
   # Replace with your Docker Hub image repository.
-  IMAGE_NAME: devopsshack/nodejs-app
+  IMAGE_NAME: ashutoshnagpure21/nodejs-app
 
 jobs:
   gitleaks-scan:
@@ -441,3 +441,107 @@ jobs:
       - name: Build Client
         run: npm run build --if-present
         
+  docker:
+    name: Docker Build, Scan, SBOM & Push
+    runs-on: ubuntu-26.04
+    needs:
+      - client-build
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v7.0.1
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v4.8.0
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Set Up QEMU
+        uses: docker/setup-qemu-action@v4.4.0
+
+      - name: Set Up Docker Buildx
+        uses: docker/setup-buildx-action@v4.4.1
+
+      - name: Build Docker Image
+        uses: docker/build-push-action@v7.4.0
+        with:
+          context: .
+          load: true
+          push: false
+          tags: |
+            ${{ env.IMAGE_NAME }}:${{ github.sha }}
+            ${{ env.IMAGE_NAME }}:latest
+            
+      - name: Install Trivy
+        uses: aquasecurity/setup-trivy@v0.3.1
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          cache: true
+
+      - name: Verify Trivy Installation
+        run: |
+          trivy --version
+          command -v trivy
+
+      - name: Run Trivy Image Scan — JSON
+        run: |
+          trivy image "${IMAGE_NAME}:${GITHUB_SHA}" \
+            --format json \
+            --output image-trivy-report.json \
+            --severity HIGH,CRITICAL \
+            --ignore-unfixed \
+            --exit-code 0
+
+      - name: Run Trivy Image Scan — Table
+        run: |
+          trivy image "${IMAGE_NAME}:${GITHUB_SHA}" \
+            --format table \
+            --output image-trivy-report.txt \
+            --severity HIGH,CRITICAL \
+            --ignore-unfixed \
+            --exit-code 0
+
+      - name: Upload Trivy Image JSON Report
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: image-trivy-json-report
+          path: image-trivy-report.json
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Upload Trivy Image Table Report
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: image-trivy-table-report
+          path: image-trivy-report.txt
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Generate Source SBOM
+        uses: anchore/sbom-action@v0.24.3
+        with:
+          path: .
+          format: spdx-json
+          output-file: source-sbom.spdx.json
+          artifact-name: source-sbom
+          upload-artifact: true
+          upload-release-assets: false
+
+      - name: Generate Image SBOM
+        uses: anchore/sbom-action@v0.24.3
+        with:
+          image: ${{ env.IMAGE_NAME }}:${{ github.sha }}
+          format: spdx-json
+          output-file: image-sbom.spdx.json
+          artifact-name: image-sbom
+          upload-artifact: true
+          upload-release-assets: false
+
+      # Push the same local image that was scanned.
+      - name: Push Scanned Docker Image
+        run: |
+          docker push "${IMAGE_NAME}:${GITHUB_SHA}"
+          docker push "${IMAGE_NAME}:latest"
