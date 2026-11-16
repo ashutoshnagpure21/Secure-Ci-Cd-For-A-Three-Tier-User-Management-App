@@ -380,3 +380,37 @@ jobs:
         continue-on-error: true
         env:
           CI: 'true'
+
+  sonarqube:
+    name: SonarQube Analysis & Quality Gate
+    runs-on: ubuntu-26.04
+    needs:
+      - server-test
+      - client-test
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: SonarQube Scan
+        uses: SonarSource/sonarqube-scan-action@v8.3.0
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+
+      - name: SonarQube Quality Gate Check
+        id: sonarqube-quality-gate-check
+        continue-on-error: true
+        uses: SonarSource/sonarqube-quality-gate-action@v1.2.1
+        with:
+          pollingTimeoutSec: 600
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+
+      - name: Show SonarQube Quality Gate Status
+        env:
+          QUALITY_GATE_STATUS: ${{ steps.sonarqube-quality-gate-check.outputs.quality-gate-status }}
+        run: echo "Quality Gate status is ${QUALITY_GATE_STATUS}"
