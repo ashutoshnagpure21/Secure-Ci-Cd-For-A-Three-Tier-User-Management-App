@@ -446,6 +446,7 @@ jobs:
     runs-on: ubuntu-26.04
     needs:
       - client-build
+      - sonarqube
 
     steps:
       - name: Checkout Source Code
