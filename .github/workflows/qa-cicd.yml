@@ -322,3 +322,61 @@ jobs:
       - name: Run Server Lint
         run: npm run lint --if-present
         continue-on-error: true
+
+  client-test:
+    name: Client Test
+    runs-on: ubuntu-26.04
+    needs: client-lint
+
+    defaults:
+      run:
+        working-directory: client
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - name: Install Client Dependencies
+        run: npm ci
+
+      - name: Run Client Tests
+        run: npm test --if-present
+        continue-on-error: true
+        env:
+          CI: 'true'
+
+  server-test:
+    name: Server Test
+    runs-on: ubuntu-26.04
+    needs: server-lint
+
+    defaults:
+      run:
+        working-directory: server
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      - name: Install Server Dependencies
+        run: npm ci
+
+      - name: Run Server Tests
+        run: npm test --if-present
+        continue-on-error: true
+        env:
+          CI: 'true'
