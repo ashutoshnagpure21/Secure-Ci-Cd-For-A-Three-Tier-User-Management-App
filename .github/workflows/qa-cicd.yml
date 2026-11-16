@@ -148,3 +148,115 @@ jobs:
           path: checkov-dockerfile-report.json
           if-no-files-found: warn
           retention-days: 7
+
+  client-trivy-fs:
+    name: Client Trivy FS Scan
+    runs-on: ubuntu-26.04
+    needs: gitleaks-scan
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v7.0.1
+
+      - name: Install Trivy
+        uses: aquasecurity/setup-trivy@v0.3.1
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          cache: true
+
+      - name: Verify Trivy Installation
+        run: |
+          trivy --version
+          command -v trivy
+
+      - name: Run Client Trivy FS Scan — JSON
+        run: |
+          trivy fs ./client \
+            --format json \
+            --output client-trivy-fs-report.json \
+            --severity HIGH,CRITICAL \
+            --ignore-unfixed \
+            --exit-code 0
+
+      - name: Run Client Trivy FS Scan — Table
+        run: |
+          trivy fs ./client \
+            --format table \
+            --output client-trivy-fs-report.txt \
+            --severity HIGH,CRITICAL \
+            --ignore-unfixed \
+            --exit-code 0
+
+      - name: Upload Client Trivy JSON Report
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: client-trivy-fs-json-report
+          path: client-trivy-fs-report.json
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Upload Client Trivy Table Report
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: client-trivy-fs-table-report
+          path: client-trivy-fs-report.txt
+          if-no-files-found: warn
+          retention-days: 7
+
+  server-trivy-fs:
+    name: Server Trivy FS Scan
+    runs-on: ubuntu-26.04
+    needs: gitleaks-scan
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v7.0.1
+
+      - name: Install Trivy
+        uses: aquasecurity/setup-trivy@v0.3.1
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          cache: true
+
+      - name: Verify Trivy Installation
+        run: |
+          trivy --version
+          command -v trivy
+
+      - name: Run Server Trivy FS Scan — JSON
+        run: |
+          trivy fs ./server \
+            --format json \
+            --output server-trivy-fs-report.json \
+            --severity HIGH,CRITICAL \
+            --ignore-unfixed \
+            --exit-code 0
+
+      - name: Run Server Trivy FS Scan — Table
+        run: |
+          trivy fs ./server \
+            --format table \
+            --output server-trivy-fs-report.txt \
+            --severity HIGH,CRITICAL \
+            --ignore-unfixed \
+            --exit-code 0
+
+      - name: Upload Server Trivy JSON Report
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: server-trivy-fs-json-report
+          path: server-trivy-fs-report.json
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Upload Server Trivy Table Report
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: server-trivy-fs-table-report
+          path: server-trivy-fs-report.txt
+          if-no-files-found: warn
+          retention-days: 7
