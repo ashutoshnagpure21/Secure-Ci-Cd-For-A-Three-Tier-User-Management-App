@@ -598,4 +598,6 @@ jobs:
           echo "$result"
           test "$result" = "no"
 
+      - name: Verify Deployment Creation
+        run: kubectl create deployment oidc-test --image=nginx:alpine -n qa --dry-run=server
 
