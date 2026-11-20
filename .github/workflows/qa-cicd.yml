@@ -11,540 +11,562 @@ on:
 
 permissions:
   contents: read
-  id-token: write
+  # id-token: write  # Scoped to aws-auth job for least privilege
 
-env:
-  NODE_VERSION: '26.13.1'
-  PYTHON_VERSION: '3.13.18'
-  CHECKOV_VERSION: '3.4.5'
-  TRIVY_VERSION: 'v0.76.2'
 
-  # Replace with your Docker Hub image repository.
-  IMAGE_NAME: ashutoshnagpure21/nodejs-app
+# Existing CI environment variables temporarily disabled.
+# env:
+#   NODE_VERSION: '26.13.1'
+#   PYTHON_VERSION: '3.13.18'
+#   CHECKOV_VERSION: '3.4.5'
+#   TRIVY_VERSION: 'v0.76.2'
+
+#   # Replace with your Docker Hub image repository.
+#   IMAGE_NAME: ashutoshnagpure21/nodejs-app
+
 
 jobs:
-  gitleaks-scan:
-    name: Gitleaks Scan
-    runs-on: ubuntu-26.04
+  # Existing CI jobs temporarily disabled for Gate 1 testing.
+#   gitleaks-scan:
+#     name: Gitleaks Scan
+#     runs-on: ubuntu-26.04
+
+#     steps:
+#       - name: Checkout Source Code
+#         uses: actions/checkout@v7.0.1
+#         with:
+#           fetch-depth: 0
+#           persist-credentials: false
+
+#       - name: Run Gitleaks Scan
+#         run: |
+#           docker run --rm \
+#             -v "${{ github.workspace }}:/repo" \
+#             zricethezav/gitleaks:v8.30.1 \
+#             git /repo \
+#             --report-format=json \
+#             --report-path=/repo/gitleaks-report.json \
+#             --redact \
+#             --exit-code 0
+
+#       - name: Upload Gitleaks Report
+#         if: always()
+#         uses: actions/upload-artifact@v7.0.2
+#         with:
+#           name: gitleaks-report
+#           path: gitleaks-report.json
+#           if-no-files-found: warn
+#           retention-days: 7
+
+#   checkov-terraform:
+#     name: Checkov Terraform Scan
+#     runs-on: ubuntu-26.04
+#     needs: gitleaks-scan
+
+#     steps:
+#       - name: Checkout Source Code
+#         uses: actions/checkout@v7.0.1
+
+#       - name: Setup Python
+#         uses: actions/setup-python@v7.1.0
+#         with:
+#           python-version: ${{ env.PYTHON_VERSION }}
+
+#       - name: Install Checkov
+#         run: python -m pip install "checkov==${CHECKOV_VERSION}"
+
+#       - name: Run Checkov Terraform Scan
+#         run: |
+#           checkov -d . \
+#             --framework terraform \
+#             --output json > checkov-terraform-report.json || true
+
+#       - name: Upload Checkov Terraform Report
+#         if: always()
+#         uses: actions/upload-artifact@v7.0.2
+#         with:
+#           name: checkov-terraform-report
+#           path: checkov-terraform-report.json
+#           if-no-files-found: warn
+#           retention-days: 7
+
+#   checkov-k8s:
+#     name: Checkov Kubernetes Scan
+#     runs-on: ubuntu-26.04
+#     needs: gitleaks-scan
+
+#     steps:
+#       - name: Checkout Source Code
+#         uses: actions/checkout@v7.0.1
+
+#       - name: Setup Python
+#         uses: actions/setup-python@v7.1.0
+#         with:
+#           python-version: ${{ env.PYTHON_VERSION }}
+
+#       - name: Install Checkov
+#         run: python -m pip install "checkov==${CHECKOV_VERSION}"
+
+#       - name: Run Checkov Kubernetes Scan
+#         run: |
+#           checkov -d . \
+#             --framework kubernetes \
+#             --output json > checkov-k8s-report.json || true
+
+#       - name: Upload Checkov Kubernetes Report
+#         if: always()
+#         uses: actions/upload-artifact@v7.0.2
+#         with:
+#           name: checkov-k8s-report
+#           path: checkov-k8s-report.json
+#           if-no-files-found: warn
+#           retention-days: 7
+
+#   checkov-dockerfile:
+#     name: Checkov Dockerfile Scan
+#     runs-on: ubuntu-26.04
+#     needs: gitleaks-scan
+
+#     steps:
+#       - name: Checkout Source Code
+#         uses: actions/checkout@v7.0.1
+
+#       - name: Setup Python
+#         uses: actions/setup-python@v7.1.0
+#         with:
+#           python-version: ${{ env.PYTHON_VERSION }}
+
+#       - name: Install Checkov
+#         run: python -m pip install "checkov==${CHECKOV_VERSION}"
+
+#       - name: Run Checkov Dockerfile Scan
+#         run: |
+#           checkov -d . \
+#             --framework dockerfile \
+#             --output json > checkov-dockerfile-report.json || true
+
+#       - name: Upload Checkov Dockerfile Report
+#         if: always()
+#         uses: actions/upload-artifact@v7.0.2
+#         with:
+#           name: checkov-dockerfile-report
+#           path: checkov-dockerfile-report.json
+#           if-no-files-found: warn
+#           retention-days: 7
+
+#   client-trivy-fs:
+#     name: Client Trivy FS Scan
+#     runs-on: ubuntu-26.04
+#     needs: gitleaks-scan
+
+#     steps:
+#       - name: Checkout Source Code
+#         uses: actions/checkout@v7.0.1
+
+#       - name: Install Trivy
+#         uses: aquasecurity/setup-trivy@v0.3.1
+#         with:
+#           version: ${{ env.TRIVY_VERSION }}
+#           cache: true
+
+#       - name: Verify Trivy Installation
+#         run: |
+#           trivy --version
+#           command -v trivy
+
+#       - name: Run Client Trivy FS Scan — JSON
+#         run: |
+#           trivy fs ./client \
+#             --format json \
+#             --output client-trivy-fs-report.json \
+#             --severity HIGH,CRITICAL \
+#             --ignore-unfixed \
+#             --exit-code 0
+
+#       - name: Run Client Trivy FS Scan — Table
+#         run: |
+#           trivy fs ./client \
+#             --format table \
+#             --output client-trivy-fs-report.txt \
+#             --severity HIGH,CRITICAL \
+#             --ignore-unfixed \
+#             --exit-code 0
+
+#       - name: Upload Client Trivy JSON Report
+#         if: always()
+#         uses: actions/upload-artifact@v7.0.2
+#         with:
+#           name: client-trivy-fs-json-report
+#           path: client-trivy-fs-report.json
+#           if-no-files-found: warn
+#           retention-days: 7
+
+#       - name: Upload Client Trivy Table Report
+#         if: always()
+#         uses: actions/upload-artifact@v7.0.2
+#         with:
+#           name: client-trivy-fs-table-report
+#           path: client-trivy-fs-report.txt
+#           if-no-files-found: warn
+#           retention-days: 7
+
+#   server-trivy-fs:
+#     name: Server Trivy FS Scan
+#     runs-on: ubuntu-26.04
+#     needs: gitleaks-scan
+
+#     steps:
+#       - name: Checkout Source Code
+#         uses: actions/checkout@v7.0.1
+
+#       - name: Install Trivy
+#         uses: aquasecurity/setup-trivy@v0.3.1
+#         with:
+#           version: ${{ env.TRIVY_VERSION }}
+#           cache: true
+
+#       - name: Verify Trivy Installation
+#         run: |
+#           trivy --version
+#           command -v trivy
+
+#       - name: Run Server Trivy FS Scan — JSON
+#         run: |
+#           trivy fs ./server \
+#             --format json \
+#             --output server-trivy-fs-report.json \
+#             --severity HIGH,CRITICAL \
+#             --ignore-unfixed \
+#             --exit-code 0
+
+#       - name: Run Server Trivy FS Scan — Table
+#         run: |
+#           trivy fs ./server \
+#             --format table \
+#             --output server-trivy-fs-report.txt \
+#             --severity HIGH,CRITICAL \
+#             --ignore-unfixed \
+#             --exit-code 0
+
+#       - name: Upload Server Trivy JSON Report
+#         if: always()
+#         uses: actions/upload-artifact@v7.0.2
+#         with:
+#           name: server-trivy-fs-json-report
+#           path: server-trivy-fs-report.json
+#           if-no-files-found: warn
+#           retention-days: 7
+
+#       - name: Upload Server Trivy Table Report
+#         if: always()
+#         uses: actions/upload-artifact@v7.0.2
+#         with:
+#           name: server-trivy-fs-table-report
+#           path: server-trivy-fs-report.txt
+#           if-no-files-found: warn
+#           retention-days: 7
+
+#   client-lint:
+#     name: Client Lint
+#     runs-on: ubuntu-26.04
+#     needs:
+#       - client-trivy-fs
+#       - checkov-k8s
+#       - checkov-dockerfile
+#       - checkov-terraform
+
+#     defaults:
+#       run:
+#         working-directory: client
+
+#     steps:
+#       - name: Checkout Source Code
+#         uses: actions/checkout@v7.0.1
+
+#       - name: Setup Node.js
+#         uses: actions/setup-node@v7.1.0
+#         with:
+#           node-version: ${{ env.NODE_VERSION }}
+#           cache: npm
+#           cache-dependency-path: client/package-lock.json
+
+#       - name: Install Client Dependencies
+#         run: npm ci
+
+#       - name: Run Client Lint
+#         run: npm run lint --if-present
+#         continue-on-error: true
+
+#   server-lint:
+#     name: Server Lint
+#     runs-on: ubuntu-26.04
+#     needs:
+#       - server-trivy-fs
+#       - checkov-k8s
+#       - checkov-dockerfile
+#       - checkov-terraform
+
+#     defaults:
+#       run:
+#         working-directory: server
+
+#     steps:
+#       - name: Checkout Source Code
+#         uses: actions/checkout@v7.0.1
+
+#       - name: Setup Node.js
+#         uses: actions/setup-node@v7.1.0
+#         with:
+#           node-version: ${{ env.NODE_VERSION }}
+#           cache: npm
+#           cache-dependency-path: server/package-lock.json
+
+#       - name: Install Server Dependencies
+#         run: npm ci
+
+#       - name: Run Server Lint
+#         run: npm run lint --if-present
+#         continue-on-error: true
+
+#   client-test:
+#     name: Client Test
+#     runs-on: ubuntu-26.04
+#     needs: client-lint
+
+#     defaults:
+#       run:
+#         working-directory: client
+
+#     steps:
+#       - name: Checkout Source Code
+#         uses: actions/checkout@v7.0.1
+
+#       - name: Setup Node.js
+#         uses: actions/setup-node@v7.1.0
+#         with:
+#           node-version: ${{ env.NODE_VERSION }}
+#           cache: npm
+#           cache-dependency-path: client/package-lock.json
+
+#       - name: Install Client Dependencies
+#         run: npm ci
+
+#       - name: Run Client Tests
+#         run: npm test --if-present
+#         continue-on-error: true
+#         env:
+#           CI: 'true'
+
+#   server-test:
+#     name: Server Test
+#     runs-on: ubuntu-26.04
+#     needs: server-lint
+
+#     defaults:
+#       run:
+#         working-directory: server
+
+#     steps:
+#       - name: Checkout Source Code
+#         uses: actions/checkout@v7.0.1
+
+#       - name: Setup Node.js
+#         uses: actions/setup-node@v7.1.0
+#         with:
+#           node-version: ${{ env.NODE_VERSION }}
+#           cache: npm
+#           cache-dependency-path: server/package-lock.json
+
+#       - name: Install Server Dependencies
+#         run: npm ci
+
+#       - name: Run Server Tests
+#         run: npm test --if-present
+#         continue-on-error: true
+#         env:
+#           CI: 'true'
+
+#   sonarqube:
+#     name: SonarQube Analysis & Quality Gate
+#     runs-on: ubuntu-26.04
+#     needs:
+#       - server-test
+#       - client-test
+
+#     steps:
+#       - name: Checkout Source Code
+#         uses: actions/checkout@v7.0.1
+#         with:
+#           fetch-depth: 0
+
+#       - name: SonarQube Scan
+#         uses: SonarSource/sonarqube-scan-action@v8.3.0
+#         env:
+#           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+#           SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+
+#       - name: SonarQube Quality Gate Check
+#         id: sonarqube-quality-gate-check
+#         continue-on-error: true
+#         uses: SonarSource/sonarqube-quality-gate-action@v1.2.1
+#         with:
+#           pollingTimeoutSec: 600
+#         env:
+#           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+#           SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+
+#       - name: Show SonarQube Quality Gate Status
+#         env:
+#           QUALITY_GATE_STATUS: ${{ steps.sonarqube-quality-gate-check.outputs.quality-gate-status }}
+#         run: echo "Quality Gate status is ${QUALITY_GATE_STATUS}"
+#         
+#   client-build:
+#     name: Client Build
+#     runs-on: ubuntu-26.04
+#     needs: client-test
+
+#     defaults:
+#       run:
+#         working-directory: client
+
+#     steps:
+#       - name: Checkout Source Code
+#         uses: actions/checkout@v7.0.1
+
+#       - name: Setup Node.js
+#         uses: actions/setup-node@v7.1.0
+#         with:
+#           node-version: ${{ env.NODE_VERSION }}
+#           cache: npm
+#           cache-dependency-path: client/package-lock.json
+
+#       - name: Install Client Dependencies
+#         run: npm ci
+
+#       - name: Build Client
+#         run: npm run build --if-present
+#         
+#   docker:
+#     name: Docker Build, Scan, SBOM & Push
+#     runs-on: ubuntu-26.04
+#     needs:
+#       - client-build
+#       - sonarqube
+
+#     steps:
+#       - name: Checkout Source Code
+#         uses: actions/checkout@v7.0.1
+
+#       - name: Login to Docker Hub
+#         uses: docker/login-action@v4.8.0
+#         with:
+#           username: ${{ vars.DOCKERHUB_USERNAME }}
+#           password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+#       - name: Set Up QEMU
+#         uses: docker/setup-qemu-action@v4.4.0
+
+#       - name: Set Up Docker Buildx
+#         uses: docker/setup-buildx-action@v4.4.1
+
+#       - name: Build Docker Image
+#         uses: docker/build-push-action@v7.4.0
+#         with:
+#           context: .
+#           load: true
+#           push: false
+#           tags: |
+#             ${{ env.IMAGE_NAME }}:${{ github.sha }}
+#             ${{ env.IMAGE_NAME }}:latest
+#             
+#       - name: Install Trivy
+#         uses: aquasecurity/setup-trivy@v0.3.1
+#         with:
+#           version: ${{ env.TRIVY_VERSION }}
+#           cache: true
+
+#       - name: Verify Trivy Installation
+#         run: |
+#           trivy --version
+#           command -v trivy
+
+#       - name: Run Trivy Image Scan — JSON
+#         run: |
+#           trivy image "${IMAGE_NAME}:${GITHUB_SHA}" \
+#             --format json \
+#             --output image-trivy-report.json \
+#             --severity HIGH,CRITICAL \
+#             --ignore-unfixed \
+#             --exit-code 0
+
+#       - name: Run Trivy Image Scan — Table
+#         run: |
+#           trivy image "${IMAGE_NAME}:${GITHUB_SHA}" \
+#             --format table \
+#             --output image-trivy-report.txt \
+#             --severity HIGH,CRITICAL \
+#             --ignore-unfixed \
+#             --exit-code 0
+
+#       - name: Upload Trivy Image JSON Report
+#         if: always()
+#         uses: actions/upload-artifact@v7.0.2
+#         with:
+#           name: image-trivy-json-report
+#           path: image-trivy-report.json
+#           if-no-files-found: warn
+#           retention-days: 7
+
+#       - name: Upload Trivy Image Table Report
+#         if: always()
+#         uses: actions/upload-artifact@v7.0.2
+#         with:
+#           name: image-trivy-table-report
+#           path: image-trivy-report.txt
+#           if-no-files-found: warn
+#           retention-days: 7
+
+#       - name: Generate Source SBOM
+#         uses: anchore/sbom-action@v0.24.3
+#         with:
+#           path: .
+#           format: spdx-json
+#           output-file: source-sbom.spdx.json
+#           artifact-name: source-sbom
+#           upload-artifact: true
+#           upload-release-assets: false
+
+#       - name: Generate Image SBOM
+#         uses: anchore/sbom-action@v0.24.3
+#         with:
+#           image: ${{ env.IMAGE_NAME }}:${{ github.sha }}
+#           format: spdx-json
+#           output-file: image-sbom.spdx.json
+#           artifact-name: image-sbom
+#           upload-artifact: true
+#           upload-release-assets: false
+
+#       # Push the same local image that was scanned.
+#       - name: Push Scanned Docker Image
+#         run: |
+#           docker push "${IMAGE_NAME}:${GITHUB_SHA}"
+#           docker push "${IMAGE_NAME}:latest"
+# #for run
+
+  aws-auth:
+    name: AWS Authentication via OIDC
+    runs-on: ubuntu-latest
+
+    permissions:
+      id-token: write
+      contents: read
 
     steps:
-      - name: Checkout Source Code
-        uses: actions/checkout@v7.0.1
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
         with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Run Gitleaks Scan
-        run: |
-          docker run --rm \
-            -v "${{ github.workspace }}:/repo" \
-            zricethezav/gitleaks:v8.30.1 \
-            git /repo \
-            --report-format=json \
-            --report-path=/repo/gitleaks-report.json \
-            --redact \
-            --exit-code 0
-
-      - name: Upload Gitleaks Report
-        if: always()
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: gitleaks-report
-          path: gitleaks-report.json
-          if-no-files-found: warn
-          retention-days: 7
-
-  checkov-terraform:
-    name: Checkov Terraform Scan
-    runs-on: ubuntu-26.04
-    needs: gitleaks-scan
-
-    steps:
-      - name: Checkout Source Code
-        uses: actions/checkout@v7.0.1
-
-      - name: Setup Python
-        uses: actions/setup-python@v7.1.0
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-
-      - name: Install Checkov
-        run: python -m pip install "checkov==${CHECKOV_VERSION}"
-
-      - name: Run Checkov Terraform Scan
-        run: |
-          checkov -d . \
-            --framework terraform \
-            --output json > checkov-terraform-report.json || true
-
-      - name: Upload Checkov Terraform Report
-        if: always()
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: checkov-terraform-report
-          path: checkov-terraform-report.json
-          if-no-files-found: warn
-          retention-days: 7
-
-  checkov-k8s:
-    name: Checkov Kubernetes Scan
-    runs-on: ubuntu-26.04
-    needs: gitleaks-scan
-
-    steps:
-      - name: Checkout Source Code
-        uses: actions/checkout@v7.0.1
-
-      - name: Setup Python
-        uses: actions/setup-python@v7.1.0
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-
-      - name: Install Checkov
-        run: python -m pip install "checkov==${CHECKOV_VERSION}"
-
-      - name: Run Checkov Kubernetes Scan
-        run: |
-          checkov -d . \
-            --framework kubernetes \
-            --output json > checkov-k8s-report.json || true
-
-      - name: Upload Checkov Kubernetes Report
-        if: always()
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: checkov-k8s-report
-          path: checkov-k8s-report.json
-          if-no-files-found: warn
-          retention-days: 7
-
-  checkov-dockerfile:
-    name: Checkov Dockerfile Scan
-    runs-on: ubuntu-26.04
-    needs: gitleaks-scan
-
-    steps:
-      - name: Checkout Source Code
-        uses: actions/checkout@v7.0.1
-
-      - name: Setup Python
-        uses: actions/setup-python@v7.1.0
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-
-      - name: Install Checkov
-        run: python -m pip install "checkov==${CHECKOV_VERSION}"
-
-      - name: Run Checkov Dockerfile Scan
-        run: |
-          checkov -d . \
-            --framework dockerfile \
-            --output json > checkov-dockerfile-report.json || true
-
-      - name: Upload Checkov Dockerfile Report
-        if: always()
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: checkov-dockerfile-report
-          path: checkov-dockerfile-report.json
-          if-no-files-found: warn
-          retention-days: 7
-
-  client-trivy-fs:
-    name: Client Trivy FS Scan
-    runs-on: ubuntu-26.04
-    needs: gitleaks-scan
-
-    steps:
-      - name: Checkout Source Code
-        uses: actions/checkout@v7.0.1
-
-      - name: Install Trivy
-        uses: aquasecurity/setup-trivy@v0.3.1
-        with:
-          version: ${{ env.TRIVY_VERSION }}
-          cache: true
-
-      - name: Verify Trivy Installation
-        run: |
-          trivy --version
-          command -v trivy
-
-      - name: Run Client Trivy FS Scan — JSON
-        run: |
-          trivy fs ./client \
-            --format json \
-            --output client-trivy-fs-report.json \
-            --severity HIGH,CRITICAL \
-            --ignore-unfixed \
-            --exit-code 0
-
-      - name: Run Client Trivy FS Scan — Table
-        run: |
-          trivy fs ./client \
-            --format table \
-            --output client-trivy-fs-report.txt \
-            --severity HIGH,CRITICAL \
-            --ignore-unfixed \
-            --exit-code 0
-
-      - name: Upload Client Trivy JSON Report
-        if: always()
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: client-trivy-fs-json-report
-          path: client-trivy-fs-report.json
-          if-no-files-found: warn
-          retention-days: 7
-
-      - name: Upload Client Trivy Table Report
-        if: always()
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: client-trivy-fs-table-report
-          path: client-trivy-fs-report.txt
-          if-no-files-found: warn
-          retention-days: 7
-
-  server-trivy-fs:
-    name: Server Trivy FS Scan
-    runs-on: ubuntu-26.04
-    needs: gitleaks-scan
-
-    steps:
-      - name: Checkout Source Code
-        uses: actions/checkout@v7.0.1
-
-      - name: Install Trivy
-        uses: aquasecurity/setup-trivy@v0.3.1
-        with:
-          version: ${{ env.TRIVY_VERSION }}
-          cache: true
-
-      - name: Verify Trivy Installation
-        run: |
-          trivy --version
-          command -v trivy
-
-      - name: Run Server Trivy FS Scan — JSON
-        run: |
-          trivy fs ./server \
-            --format json \
-            --output server-trivy-fs-report.json \
-            --severity HIGH,CRITICAL \
-            --ignore-unfixed \
-            --exit-code 0
-
-      - name: Run Server Trivy FS Scan — Table
-        run: |
-          trivy fs ./server \
-            --format table \
-            --output server-trivy-fs-report.txt \
-            --severity HIGH,CRITICAL \
-            --ignore-unfixed \
-            --exit-code 0
-
-      - name: Upload Server Trivy JSON Report
-        if: always()
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: server-trivy-fs-json-report
-          path: server-trivy-fs-report.json
-          if-no-files-found: warn
-          retention-days: 7
-
-      - name: Upload Server Trivy Table Report
-        if: always()
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: server-trivy-fs-table-report
-          path: server-trivy-fs-report.txt
-          if-no-files-found: warn
-          retention-days: 7
-
-  client-lint:
-    name: Client Lint
-    runs-on: ubuntu-26.04
-    needs:
-      - client-trivy-fs
-      - checkov-k8s
-      - checkov-dockerfile
-      - checkov-terraform
-
-    defaults:
-      run:
-        working-directory: client
-
-    steps:
-      - name: Checkout Source Code
-        uses: actions/checkout@v7.0.1
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v7.1.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: client/package-lock.json
-
-      - name: Install Client Dependencies
-        run: npm ci
-
-      - name: Run Client Lint
-        run: npm run lint --if-present
-        continue-on-error: true
-
-  server-lint:
-    name: Server Lint
-    runs-on: ubuntu-26.04
-    needs:
-      - server-trivy-fs
-      - checkov-k8s
-      - checkov-dockerfile
-      - checkov-terraform
-
-    defaults:
-      run:
-        working-directory: server
-
-    steps:
-      - name: Checkout Source Code
-        uses: actions/checkout@v7.0.1
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v7.1.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: server/package-lock.json
-
-      - name: Install Server Dependencies
-        run: npm ci
-
-      - name: Run Server Lint
-        run: npm run lint --if-present
-        continue-on-error: true
-
-  client-test:
-    name: Client Test
-    runs-on: ubuntu-26.04
-    needs: client-lint
-
-    defaults:
-      run:
-        working-directory: client
-
-    steps:
-      - name: Checkout Source Code
-        uses: actions/checkout@v7.0.1
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v7.1.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: client/package-lock.json
-
-      - name: Install Client Dependencies
-        run: npm ci
-
-      - name: Run Client Tests
-        run: npm test --if-present
-        continue-on-error: true
-        env:
-          CI: 'true'
-
-  server-test:
-    name: Server Test
-    runs-on: ubuntu-26.04
-    needs: server-lint
-
-    defaults:
-      run:
-        working-directory: server
-
-    steps:
-      - name: Checkout Source Code
-        uses: actions/checkout@v7.0.1
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v7.1.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: server/package-lock.json
-
-      - name: Install Server Dependencies
-        run: npm ci
-
-      - name: Run Server Tests
-        run: npm test --if-present
-        continue-on-error: true
-        env:
-          CI: 'true'
-
-  sonarqube:
-    name: SonarQube Analysis & Quality Gate
-    runs-on: ubuntu-26.04
-    needs:
-      - server-test
-      - client-test
-
-    steps:
-      - name: Checkout Source Code
-        uses: actions/checkout@v7.0.1
-        with:
-          fetch-depth: 0
-
-      - name: SonarQube Scan
-        uses: SonarSource/sonarqube-scan-action@v8.3.0
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
-
-      - name: SonarQube Quality Gate Check
-        id: sonarqube-quality-gate-check
-        continue-on-error: true
-        uses: SonarSource/sonarqube-quality-gate-action@v1.2.1
-        with:
-          pollingTimeoutSec: 600
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
-
-      - name: Show SonarQube Quality Gate Status
-        env:
-          QUALITY_GATE_STATUS: ${{ steps.sonarqube-quality-gate-check.outputs.quality-gate-status }}
-        run: echo "Quality Gate status is ${QUALITY_GATE_STATUS}"
-        
-  client-build:
-    name: Client Build
-    runs-on: ubuntu-26.04
-    needs: client-test
-
-    defaults:
-      run:
-        working-directory: client
-
-    steps:
-      - name: Checkout Source Code
-        uses: actions/checkout@v7.0.1
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v7.1.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: client/package-lock.json
-
-      - name: Install Client Dependencies
-        run: npm ci
-
-      - name: Build Client
-        run: npm run build --if-present
-        
-  docker:
-    name: Docker Build, Scan, SBOM & Push
-    runs-on: ubuntu-26.04
-    needs:
-      - client-build
-      - sonarqube
-
-    steps:
-      - name: Checkout Source Code
-        uses: actions/checkout@v7.0.1
-
-      - name: Login to Docker Hub
-        uses: docker/login-action@v4.8.0
-        with:
-          username: ${{ vars.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-
-      - name: Set Up QEMU
-        uses: docker/setup-qemu-action@v4.4.0
-
-      - name: Set Up Docker Buildx
-        uses: docker/setup-buildx-action@v4.4.1
-
-      - name: Build Docker Image
-        uses: docker/build-push-action@v7.4.0
-        with:
-          context: .
-          load: true
-          push: false
-          tags: |
-            ${{ env.IMAGE_NAME }}:${{ github.sha }}
-            ${{ env.IMAGE_NAME }}:latest
-            
-      - name: Install Trivy
-        uses: aquasecurity/setup-trivy@v0.3.1
-        with:
-          version: ${{ env.TRIVY_VERSION }}
-          cache: true
-
-      - name: Verify Trivy Installation
-        run: |
-          trivy --version
-          command -v trivy
-
-      - name: Run Trivy Image Scan — JSON
-        run: |
-          trivy image "${IMAGE_NAME}:${GITHUB_SHA}" \
-            --format json \
-            --output image-trivy-report.json \
-            --severity HIGH,CRITICAL \
-            --ignore-unfixed \
-            --exit-code 0
-
-      - name: Run Trivy Image Scan — Table
-        run: |
-          trivy image "${IMAGE_NAME}:${GITHUB_SHA}" \
-            --format table \
-            --output image-trivy-report.txt \
-            --severity HIGH,CRITICAL \
-            --ignore-unfixed \
-            --exit-code 0
-
-      - name: Upload Trivy Image JSON Report
-        if: always()
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: image-trivy-json-report
-          path: image-trivy-report.json
-          if-no-files-found: warn
-          retention-days: 7
-
-      - name: Upload Trivy Image Table Report
-        if: always()
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: image-trivy-table-report
-          path: image-trivy-report.txt
-          if-no-files-found: warn
-          retention-days: 7
-
-      - name: Generate Source SBOM
-        uses: anchore/sbom-action@v0.24.3
-        with:
-          path: .
-          format: spdx-json
-          output-file: source-sbom.spdx.json
-          artifact-name: source-sbom
-          upload-artifact: true
-          upload-release-assets: false
-
-      - name: Generate Image SBOM
-        uses: anchore/sbom-action@v0.24.3
-        with:
-          image: ${{ env.IMAGE_NAME }}:${{ github.sha }}
-          format: spdx-json
-          output-file: image-sbom.spdx.json
-          artifact-name: image-sbom
-          upload-artifact: true
-          upload-release-assets: false
-
-      # Push the same local image that was scanned.
-      - name: Push Scanned Docker Image
-        run: |
-          docker push "${IMAGE_NAME}:${GITHUB_SHA}"
-          docker push "${IMAGE_NAME}:latest"
-#for run
+          role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
+          aws-region: ap-south-1
+
+      - name: Verify AWS Identity
+        run: aws sts get-caller-identity
