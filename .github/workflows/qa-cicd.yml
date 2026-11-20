@@ -576,3 +576,6 @@ jobs:
 
       - name: Verify Kubeconfig
         run: kubectl config current-context
+        
+      - name: Verify EKS Authentication Token
+        run: aws eks get-token --cluster-name my-cluster --region ap-south-1 --query "status.expirationTimestamp" --output text
