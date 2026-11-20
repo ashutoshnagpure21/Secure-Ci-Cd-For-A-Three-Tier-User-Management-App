@@ -579,3 +579,10 @@ jobs:
         
       - name: Verify EKS Authentication Token
         run: aws eks get-token --cluster-name my-cluster --region ap-south-1 --query "status.expirationTimestamp" --output text
+
+      - name: Verify EKS Identity
+        run: kubectl auth whoami
+        
+
+
+
