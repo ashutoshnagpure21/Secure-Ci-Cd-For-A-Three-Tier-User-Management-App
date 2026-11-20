@@ -553,7 +553,7 @@ jobs:
 #           docker push "${IMAGE_NAME}:latest"
 # #for run
 
-  aws-auth:
+   aws-auth:
     name: AWS Authentication via OIDC
     runs-on: ubuntu-latest
 
@@ -570,3 +570,9 @@ jobs:
 
       - name: Verify AWS Identity
         run: aws sts get-caller-identity
+
+      - name: Generate EKS Kubeconfig
+        run: aws eks update-kubeconfig --name my-cluster --region ap-south-1
+
+      - name: Verify Kubeconfig
+        run: kubectl config current-context
