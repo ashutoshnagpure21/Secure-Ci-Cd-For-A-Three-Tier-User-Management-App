@@ -547,3 +547,49 @@ jobs:
         run: |
           docker push "${IMAGE_NAME}:${GITHUB_SHA}"
           docker push "${IMAGE_NAME}:latest"
+
+      
+  update-qa-manifest:
+    name: Update QA Manifest
+    needs: docker
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout QA Branch
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: qa
+
+      - name: Update Image Tag in Manifest
+        run: |
+          MANIFEST="k8-manifest/qa/app-deployment.yaml"
+
+          test -f "$MANIFEST"
+
+          sed -i -E \
+            "s|(^[[:space:]]*image:[[:space:]]*)(devopsshack/nodejs-app|ashutoshnagpure21/nodejs-app):[^[:space:]]+|\1${IMAGE_NAME}:${GITHUB_SHA}|" \
+            "$MANIFEST"
+
+          grep -Fq "image: ${IMAGE_NAME}:${GITHUB_SHA}" "$MANIFEST"
+
+      - name: Show Updated Manifest
+        run: git diff -- k8-manifest/qa/app-deployment.yaml
+
+      - name: Commit and Push to QA
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add k8-manifest/qa/app-deployment.yaml
+
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+
+          git commit -m "ci: update QA image to ${GITHUB_SHA}"
+          git push origin HEAD:qa
+
