@@ -595,3 +595,75 @@ jobs:
           git commit -m "ci: update QA image to ${GITHUB_SHA}"
           git push origin HEAD:qa
 
+  deploy-to-k8s:
+    name: Deploy to Kubernetes
+    runs-on: ubuntu-latest
+    needs: update-qa-manifest
+
+    permissions:
+      id-token: write
+      contents: read
+
+    env:
+      AWS_REGION: ap-south-1
+      EKS_CLUSTER_NAME: my-cluster
+      K8S_NAMESPACE: qa
+
+    steps:
+      - name: Checkout Latest QA Branch
+        uses: actions/checkout@v7.0.1
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          ref: qa
+
+      - name: Configure AWS Credentials from GitHub OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Setup kubectl
+        uses: azure/setup-kubectl@v4
+
+      - name: Generate Kubeconfig for EKS
+        run: |
+          aws eks update-kubeconfig \
+            --region "${AWS_REGION}" \
+            --name "${EKS_CLUSTER_NAME}"
+
+      - name: Verify AWS and Kubernetes Identity
+        run: |
+          aws sts get-caller-identity
+          kubectl config current-context
+          kubectl auth whoami
+
+      - name: Verify Namespace Access
+        run: |
+          kubectl get pods -n "${K8S_NAMESPACE}"
+          kubectl get services -n "${K8S_NAMESPACE}"
+
+          kubectl auth can-i create deployments -n "${K8S_NAMESPACE}"
+          kubectl auth can-i create services -n "${K8S_NAMESPACE}"
+          kubectl auth can-i create ingresses.networking.k8s.io -n "${K8S_NAMESPACE}"
+
+      - name: Deploy QA Kubernetes Manifests
+        run: |
+          test -d k8-manifest/qa/
+
+          kubectl apply \
+            -f k8-manifest/qa/ \
+            -n "${K8S_NAMESPACE}"
+
+      - name: Verify Application Rollout
+        run: |
+          kubectl rollout status \
+            deployment/nodejs-app \
+            -n "${K8S_NAMESPACE}" \
+            --timeout=180s
+
+      - name: Show QA Deployment Status
+        run: |
+          kubectl get deployments -n "${K8S_NAMESPACE}"
+          kubectl get pods -n "${K8S_NAMESPACE}"
+          kubectl get services -n "${K8S_NAMESPACE}"
+
