@@ -563,6 +563,7 @@ jobs:
         with:
           ref: qa
 
+      
       - name: Update Image Tag in Manifest
         run: |
           MANIFEST="k8-manifest/qa/app-deployment.yaml"
@@ -570,10 +571,11 @@ jobs:
           test -f "$MANIFEST"
 
           sed -i -E \
-            "s|(^[[:space:]]*image:[[:space:]]*)(devopsshack/nodejs-app|ashutoshnagpure21/nodejs-app):[^[:space:]]+|\1${IMAGE_NAME}:${GITHUB_SHA}|" \
+            "s#(^[[:space:]]*image:[[:space:]]*)(devopsshack/nodejs-app|ashutoshnagpure21/nodejs-app):[^[:space:]]+#\1${IMAGE_NAME}:${GITHUB_SHA}#" \
             "$MANIFEST"
 
           grep -Fq "image: ${IMAGE_NAME}:${GITHUB_SHA}" "$MANIFEST"
+
 
       - name: Show Updated Manifest
         run: git diff -- k8-manifest/qa/app-deployment.yaml
