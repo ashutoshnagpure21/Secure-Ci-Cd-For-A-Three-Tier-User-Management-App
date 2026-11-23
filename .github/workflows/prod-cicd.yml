@@ -158,14 +158,13 @@ jobs:
           kubectl get serviceaccount eso-prod-sa -n "${K8S_NAMESPACE}"
 
       
-      - name: Apply PROD External Secrets
+      
+      - name: Verify PROD Database Secret
         run: |
-          kubectl apply -f k8-manifest/prod/external-secrets/ -n "${K8S_NAMESPACE}"
-          kubectl wait \
-            --for=condition=Ready \
-            externalsecret/mysql-external-secret \
+          kubectl get secret mysql-secret \
             -n "${K8S_NAMESPACE}" \
-            --timeout=180s
+            -o name
+
 
 
       - name: Apply PROD database and wait for rollout
