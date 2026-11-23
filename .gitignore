@@ -147,3 +147,7 @@ vite.config.ts.timestamp-*
 
 # Turbo Repo
 .turbo
+
+# Local credentials
+/3-tier-project-keypair.pem
+/k8s/mysql-secret-prod.json

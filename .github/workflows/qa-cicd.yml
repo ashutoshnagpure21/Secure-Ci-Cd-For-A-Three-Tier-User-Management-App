@@ -566,7 +566,7 @@ jobs:
       
       - name: Update Image Tag in Manifest
         run: |
-          MANIFEST="k8-manifest/qa/app-deployment.yaml"
+          MANIFEST="k8s/qa/app/app-deployment.yaml"
 
           test -f "$MANIFEST"
 
@@ -578,14 +578,14 @@ jobs:
 
 
       - name: Show Updated Manifest
-        run: git diff -- k8-manifest/qa/app-deployment.yaml
+        run: git diff -- k8s/qa/app/app-deployment.yaml
 
       - name: Commit and Push to QA
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add k8-manifest/qa/app-deployment.yaml
+          git add k8s/qa/app/app-deployment.yaml
 
           if git diff --cached --quiet; then
             echo "No changes to commit"
@@ -646,12 +646,12 @@ jobs:
           kubectl auth can-i create services -n "${K8S_NAMESPACE}"
           kubectl auth can-i create ingresses.networking.k8s.io -n "${K8S_NAMESPACE}"
 
-      - name: Deploy QA Kubernetes Manifests
+      - name: Deploy QA Application Manifests
         run: |
-          test -d k8-manifest/qa/
+          test -d k8s/qa/app/
 
           kubectl apply \
-            -f k8-manifest/qa/ \
+            -f k8s/qa/app/ \
             -n "${K8S_NAMESPACE}"
 
       - name: Verify Application Rollout
