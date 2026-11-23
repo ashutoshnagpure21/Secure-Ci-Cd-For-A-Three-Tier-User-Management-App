@@ -157,15 +157,16 @@ jobs:
           kubectl get secret regcred -n "${K8S_NAMESPACE}"
           kubectl get serviceaccount eso-prod-sa -n "${K8S_NAMESPACE}"
 
-      - name: Apply shared storage and PROD External Secrets
+      
+      - name: Apply PROD External Secrets
         run: |
-          kubectl apply -f k8-manifest/shared/storage/Storage-Class.yaml
           kubectl apply -f k8-manifest/prod/external-secrets/ -n "${K8S_NAMESPACE}"
           kubectl wait \
             --for=condition=Ready \
             externalsecret/mysql-external-secret \
             -n "${K8S_NAMESPACE}" \
             --timeout=180s
+
 
       - name: Apply PROD database and wait for rollout
         run: |
