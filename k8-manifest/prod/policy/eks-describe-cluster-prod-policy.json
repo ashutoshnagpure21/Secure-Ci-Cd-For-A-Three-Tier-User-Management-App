@@ -1,0 +1,1 @@
+{"Version":"2012-10-17","Statement":[{"Sid":"EKSDescribeCluster","Effect":"Allow","Action":["eks:DescribeCluster"],"Resource":"arn:aws:eks:ap-south-1:864723397114:cluster/my-cluster"}]}

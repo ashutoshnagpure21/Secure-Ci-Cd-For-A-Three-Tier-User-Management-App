@@ -1,0 +1,184 @@
+name: Production CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'k8-manifest/prod/nodejs/**'
+      - 'k8-manifest/prod/database/**'
+      - 'k8-manifest/prod/external-secrets/**'
+      - 'k8-manifest/shared/storage/**'
+      - '.github/workflows/prod-cicd.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  IMAGE_NAME: ashutoshnagpure21/nodejs-app
+
+jobs:
+  promote-image-to-prod:
+    name: Promote the QA image to production
+    runs-on: ubuntu-latest
+    environment: production
+    outputs:
+      prod_image: ${{ steps.resolve-image.outputs.prod_image }}
+
+    steps:
+      - name: Checkout main branch
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: main
+
+      - name: Checkout QA manifest
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: qa
+          path: qa-source
+          persist-credentials: false
+
+      - name: Resolve the QA image tag
+        id: resolve-image
+        run: |
+          QA_MANIFEST="qa-source/k8-manifest/qa/nodejs/app-deployment.yaml"
+          test -f "$QA_MANIFEST"
+
+          QA_IMAGE="$(awk '$1 == "image:" { print $2; exit }' "$QA_MANIFEST")"
+          case "$QA_IMAGE" in
+            "${IMAGE_NAME}:"*) ;;
+            *) echo "Unexpected QA image: ${QA_IMAGE}" >&2; exit 1 ;;
+          esac
+
+          QA_TAG="${QA_IMAGE##*:}"
+          if [[ ! "$QA_TAG" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "QA manifest must reference an immutable 40-character commit tag; found: ${QA_TAG}" >&2
+            exit 1
+          fi
+          PROD_IMAGE="${IMAGE_NAME}:prod-${QA_TAG}"
+          echo "QA image: ${QA_IMAGE}"
+          echo "Production image: ${PROD_IMAGE}"
+          echo "prod_image=${PROD_IMAGE}" >> "$GITHUB_OUTPUT"
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v4.8.0
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Pull and promote the exact QA image
+        env:
+          PROD_IMAGE: ${{ steps.resolve-image.outputs.prod_image }}
+        run: |
+          QA_TAG="${PROD_IMAGE##*:prod-}"
+          QA_IMAGE="${IMAGE_NAME}:${QA_TAG}"
+          docker pull "$QA_IMAGE"
+          docker tag "$QA_IMAGE" "$PROD_IMAGE"
+          docker push "$PROD_IMAGE"
+
+  update-prod-manifest:
+    name: Pin the promoted image in the PROD manifest
+    needs: promote-image-to-prod
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      commit_sha: ${{ steps.commit.outputs.commit_sha }}
+    env:
+      PROD_IMAGE: ${{ needs['promote-image-to-prod'].outputs.prod_image }}
+
+    steps:
+      - name: Checkout main branch
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: main
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Update PROD image tag
+        run: |
+          MANIFEST="k8-manifest/prod/nodejs/app-deployment.yaml"
+          test -f "$MANIFEST"
+
+          sed -i -E \
+            "s#(^[[:space:]]*image:[[:space:]]*)[^[:space:]]+#\\1${PROD_IMAGE}#" \
+            "$MANIFEST"
+          grep -Fq "image: ${PROD_IMAGE}" "$MANIFEST"
+
+      - name: Commit and push the PROD image pin
+        id: commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add k8-manifest/prod/nodejs/app-deployment.yaml
+
+          if ! git diff --cached --quiet; then
+            git commit -m "ci: promote ${PROD_IMAGE} to production [skip ci]"
+            git push origin HEAD:main
+          fi
+
+          echo "commit_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  deploy-to-k8s:
+    name: Deploy production manifests to EKS
+    needs: update-prod-manifest
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: ap-south-1
+      EKS_CLUSTER_NAME: my-cluster
+      K8S_NAMESPACE: prod
+
+    steps:
+      - name: Checkout the pinned PROD manifest commit
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ needs['update-prod-manifest'].outputs.commit_sha }}
+
+      - name: Configure AWS credentials with GitHub OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME1 }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Set up kubectl
+        uses: azure/setup-kubectl@v4
+
+      - name: Configure EKS access and verify identity
+        run: |
+          aws eks update-kubeconfig \
+            --region "${AWS_REGION}" \
+            --name "${EKS_CLUSTER_NAME}"
+          aws sts get-caller-identity
+          kubectl config current-context
+          kubectl get namespace "${K8S_NAMESPACE}"
+          kubectl get secret regcred -n "${K8S_NAMESPACE}"
+          kubectl get serviceaccount eso-prod-sa -n "${K8S_NAMESPACE}"
+
+      - name: Apply shared storage and PROD External Secrets
+        run: |
+          kubectl apply -f k8-manifest/shared/storage/Storage-Class.yaml
+          kubectl apply -f k8-manifest/prod/external-secrets/ -n "${K8S_NAMESPACE}"
+          kubectl wait \
+            --for=condition=Ready \
+            externalsecret/mysql-external-secret \
+            -n "${K8S_NAMESPACE}" \
+            --timeout=180s
+
+      - name: Apply PROD database and wait for rollout
+        run: |
+          kubectl apply -f k8-manifest/prod/database/ -n "${K8S_NAMESPACE}"
+          kubectl rollout status \
+            statefulset/mysql \
+            -n "${K8S_NAMESPACE}" \
+            --timeout=300s
+
+      - name: Apply PROD Node.js app and wait for rollout
+        run: |
+          kubectl apply -f k8-manifest/prod/nodejs/ -n "${K8S_NAMESPACE}"
+          kubectl rollout status \
+            deployment/nodejs-app \
+            -n "${K8S_NAMESPACE}" \
+            --timeout=180s
