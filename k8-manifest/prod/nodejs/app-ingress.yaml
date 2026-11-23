@@ -12,7 +12,7 @@ metadata:
 spec:
   ingressClassName: alb
   rules:
-    - host: prod.ashu21.site
+    - host: ashu21.site
       http:
         paths:
           - path: /
