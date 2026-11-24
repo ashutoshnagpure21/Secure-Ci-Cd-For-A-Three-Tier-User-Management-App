@@ -40,6 +40,6 @@ EKS/VPC/subnets, cluster RBAC, EBS CSI, AWS Load Balancer Controller, ESO instal
 
 ## Local observability
 
-A local Monitoring folder existed but was untracked and absent from committed main. It contains Prometheus, Loki, Alloy, Grafana values and a PowerShell installer. The installer contains a hard-coded Grafana admin credential, configures public HTTP access, and disagrees with Alloy's namespace selection. Do not run or publish unchanged; see [Observability Runbook](observability-runbook.md).
+Monitoring/ is now committed and contains Prometheus, Loki, Alloy, Grafana values and a PowerShell installer. The installer contains a hard-coded Grafana admin credential, configures public HTTP access, and disagrees with Alloy's namespace selection. Do not run or publish unchanged; see [Observability Runbook](observability-runbook.md).
 
 No Tempo chart, manifest, trace pipeline, instrumentation, or datasource was found. Distributed tracing is not verified.

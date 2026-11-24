@@ -6,14 +6,20 @@ A portfolio project showing a web client, API, and relational database on Kubern
 
 ## Repository structure
 
-This tree reflects the committed main branch. A local Monitoring folder also existed during the audit, but it is untracked and absent from the committed branch. See the [observability runbook](docs/observability-runbook.md).
+This tree reflects the committed main branch. Monitoring/ is now committed and contains Prometheus, Loki, Alloy, Grafana, and installer files. Review the [observability runbook](docs/observability-runbook.md) before use.
 
 ~~~text
 .
 ├── .github/workflows/
 │   ├── qa-cicd.yml
 │   └── prod-cicd.yml
-├── client/
+├── Monitoring/
+│   ├── 01-prometheus-values.yaml
+│   ├── 02-loki-values.yaml
+│   ├── 03-alloy-values.yaml
+│   ├── 04-grafana-values.yaml
+│   ├── 05-loki-s3-iam-policy.json
+│   └── deploy.ps1├── client/
 │   ├── public/                 # HTML, styles, browser bundle
 │   └── src/                    # React application source
 ├── k8-manifest/
@@ -71,13 +77,13 @@ Express serves the client assets and the same-origin /api/users API. The API con
 - ALB Ingress manifests with ACM certificate reference and HTTPS redirect.
 - QA workflow for source/image scans, build, publish, and app deployment.
 - Production workflow that promotes the immutable QA image SHA and deploys production manifests.
-- Local untracked Prometheus/Loki/Alloy/Grafana values; use only after reading the [observability runbook](docs/observability-runbook.md).
+- Tracked Prometheus/Loki/Alloy/Grafana configuration; address the security blockers in the [observability runbook](docs/observability-runbook.md) before use.
 
 ## Scope and security limits
 
 This is a learning/portfolio application, not a production identity system. The API does not implement authentication or authorization; use synthetic data only. The inspected UI lists and adds users. Edit/Delete buttons appear but are not wired in App.js, although API routes exist.
 
-The server source contains fallback database credential defaults. Provide explicit local/Kubernetes configuration and do not rely on defaults. The local observability installer contains a hard-coded Grafana admin credential and prints credential material. Do not run or publish it unchanged; rotate that credential before use. No credential values are reproduced here.
+The server source contains fallback database credential defaults. Provide explicit local/Kubernetes configuration and do not rely on defaults. The committed observability files contain a hard-coded Grafana admin credential and the installer prints credential material. Do not deploy unchanged; rotate the credential and review Git history before any public release. No credential values are reproduced here.
 
 Several CI checks are report-only or can continue after failures. Review scan artifacts; a green workflow alone does not certify a clean or secure release.
 
@@ -92,11 +98,12 @@ Several CI checks are report-only or can continue after failures. Review scan ar
 | Secrets | AWS Secrets Manager, External Secrets Operator |
 | CI/CD | GitHub Actions, OIDC |
 | Security analysis | Gitleaks, Checkov, Trivy, SonarQube |
-| Local observability files | Prometheus, Grafana, Loki, Grafana Alloy |
+| Observability configuration | Prometheus, Grafana, Loki, Grafana Alloy |
 | Tracing | Tempo setup was not found; tracing is not verified |
 
 ## Guides
 
+- [Complete End-to-End Execution Guide](docs/end-to-end-execution-guide.md)
 - [Architecture and configuration map](docs/architecture.md)
 - [Deployment runbook](docs/deployment-runbook.md)
 - [Observability runbook](docs/observability-runbook.md)
