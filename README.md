@@ -104,6 +104,7 @@ Several CI checks are report-only or can continue after failures. Review scan ar
 ## Guides
 
 - [Complete End-to-End Execution Guide](docs/end-to-end-execution-guide.md)
+- [IAM Roles, Trust, and Permissions](docs/iam-roles-trust-and-permissions.md)
 - [Architecture and configuration map](docs/architecture.md)
 - [Deployment runbook](docs/deployment-runbook.md)
 - [Observability runbook](docs/observability-runbook.md)
