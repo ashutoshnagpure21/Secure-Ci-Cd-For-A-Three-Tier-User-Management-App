@@ -1,5 +1,16 @@
 name: Enterprise DevSecOps CI/CD Pipeline
 
+# CONFIGURATION CHECKLIST (GitHub repository > Settings > Secrets and variables > Actions):
+# - Variable DOCKERHUB_USERNAME: Docker Hub account that can push IMAGE_NAME.
+# - Secret DOCKERHUB_TOKEN: Docker Hub access token (never store a password/token in this file).
+# - Secrets SONAR_TOKEN and SONAR_HOST_URL: SonarQube authentication token and server URL.
+# - Secret AWS_ROLE_TO_ASSUME: QA IAM role ARN for GitHub OIDC; its trust policy must allow this
+#   repository's qa branch (repo:ashutoshnagpure21/3-tier-user-management:ref:refs/heads/qa)
+#   and audience sts.amazonaws.com. The IAM role also needs only the AWS/EKS permissions required.
+# - Confirm AWS_REGION, EKS_CLUSTER_NAME and K8S_NAMESPACE below match the QA EKS cluster.
+# - IMAGE_NAME must match the Docker Hub repository used by QA and PROD image promotion.
+# Keep secrets in GitHub Secrets and non-sensitive settings in GitHub Variables.
+
 on:
   push:
     branches:
@@ -13,6 +24,7 @@ permissions:
   contents: read
 
 
+# Shared QA defaults used by build, image publishing and EKS deployment.
 env:
   NODE_VERSION: '26.13.1'
   PYTHON_VERSION: '3.13.18'
@@ -23,6 +35,7 @@ env:
 
 
 jobs:
+  # Scans the full Git history for accidentally committed credentials. The report is redacted and retained as an artifact; --exit-code 0 currently makes findings informational and does not block downstream jobs.
   gitleaks-scan:
     name: Gitleaks Scan
     runs-on: ubuntu-latest
@@ -54,6 +67,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+  # Checks Terraform configuration for security and configuration issues. The JSON report is uploaded; `|| true` means findings do not currently fail this job.
   checkov-terraform:
     name: Checkov Terraform Scan
     runs-on: ubuntu-latest
@@ -86,6 +100,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+  # Scans Kubernetes manifests for security risks. Its artifact supports review; `|| true` currently keeps findings from blocking CI.
   checkov-k8s:
     name: Checkov Kubernetes Scan
     runs-on: ubuntu-latest
@@ -118,6 +133,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+  # Scans Dockerfile configuration for security issues. Findings are captured in an artifact but are non-blocking because of `|| true`.
   checkov-dockerfile:
     name: Checkov Dockerfile Scan
     runs-on: ubuntu-latest
@@ -150,6 +166,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+  # Scans client filesystem dependencies/files for HIGH and CRITICAL vulnerabilities, ignoring unfixed issues. JSON and table reports are retained; exit code 0 makes the scan informational.
   client-trivy-fs:
     name: Client Trivy FS Scan
     runs-on: ubuntu-latest
@@ -206,6 +223,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+  # Scans server filesystem dependencies/files for HIGH and CRITICAL vulnerabilities, ignoring unfixed issues. JSON and table reports are retained; exit code 0 makes the scan informational.
   server-trivy-fs:
     name: Server Trivy FS Scan
     runs-on: ubuntu-latest
@@ -262,6 +280,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+  # Installs client dependencies and runs the optional lint script after client/security prerequisites. continue-on-error currently prevents lint failures from blocking the pipeline.
   client-lint:
     name: Client Lint
     runs-on: ubuntu-latest
@@ -293,6 +312,7 @@ jobs:
         run: npm run lint --if-present
         continue-on-error: true
 
+  # Installs server dependencies and runs its optional lint script after server/security prerequisites. continue-on-error currently prevents lint failures from blocking the pipeline.
   server-lint:
     name: Server Lint
     runs-on: ubuntu-latest
@@ -324,6 +344,7 @@ jobs:
         run: npm run lint --if-present
         continue-on-error: true
 
+  # Runs the optional client test script in CI after lint. continue-on-error currently makes test failures non-blocking.
   client-test:
     name: Client Test
     runs-on: ubuntu-latest
@@ -353,6 +374,7 @@ jobs:
         env:
           CI: 'true'
 
+  # Runs the optional server test script in CI after lint. continue-on-error currently makes test failures non-blocking.
   server-test:
     name: Server Test
     runs-on: ubuntu-latest
@@ -382,6 +404,7 @@ jobs:
         env:
           CI: 'true'
 
+  # Sends source code to SonarQube and checks the quality gate after client and server tests. The quality-gate step is currently allowed to fail without failing this job.
   sonarqube:
     name: SonarQube Analysis & Quality Gate
     runs-on: ubuntu-latest
@@ -416,6 +439,7 @@ jobs:
           QUALITY_GATE_STATUS: ${{ steps.sonarqube-quality-gate-check.outputs.quality-gate-status }}
         run: echo "Quality Gate status is ${QUALITY_GATE_STATUS}"
 
+  # Builds the client application after its test job; Docker image creation depends on this build completing.
   client-build:
     name: Client Build
     runs-on: ubuntu-latest
@@ -442,6 +466,7 @@ jobs:
       - name: Build Client
         run: npm run build --if-present
 
+  # Builds the application image, scans it, generates source and image SBOMs, then pushes both the immutable commit tag and latest. This is the image consumed by QA deployment and later PROD promotion.
   docker:
     name: Docker Build, Scan, SBOM & Push
     runs-on: ubuntu-latest
@@ -549,6 +574,7 @@ jobs:
           docker push "${IMAGE_NAME}:latest"
 
       
+  # Checks out qa, replaces the app image tag with this commit SHA, then commits/pushes the manifest change. This makes the deployed QA image traceable to source.
   update-qa-manifest:
     name: Update QA Manifest
     needs: docker
@@ -595,6 +621,7 @@ jobs:
           git commit -m "ci: update QA image to ${GITHUB_SHA}"
           git push origin HEAD:qa
 
+  # Uses GitHub OIDC to obtain temporary AWS credentials, configures kubectl for EKS, checks identity/access, applies QA Node.js manifests, and waits for the app rollout.
   deploy-to-k8s:
     name: Deploy to Kubernetes
     runs-on: ubuntu-latest
@@ -605,8 +632,11 @@ jobs:
       contents: read
 
     env:
+      # QA AWS region; change only when the QA EKS cluster is in another region.
       AWS_REGION: ap-south-1
+      # Replace this sample if the real QA EKS cluster has a different name.
       EKS_CLUSTER_NAME: my-cluster
+      # Namespace where QA app manifests are applied; it must already exist.
       K8S_NAMESPACE: qa
 
     steps:
