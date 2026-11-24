@@ -1,5 +1,19 @@
 name: Production CD Pipeline
 
+# CONFIGURATION CHECKLIST (GitHub repository > Settings > Secrets and variables > Actions):
+# - Variable DOCKERHUB_USERNAME and secret DOCKERHUB_TOKEN: Docker Hub login with permission
+#   to pull the QA image and push its production tag. Never store credentials in this workflow.
+# - Secret AWS_ROLE_TO_ASSUME_PROD: full PROD IAM role ARN. Because deploy-to-k8s has no GitHub
+#   Environment attached, this must be available as a repository-level secret (or attach the
+#   production environment to that job and adjust the AWS trust subject accordingly).
+# - AWS OIDC trust must use provider token.actions.githubusercontent.com, audience sts.amazonaws.com,
+#   and subject repo:ashutoshnagpure21/3-tier-user-management:ref:refs/heads/main for this deploy job.
+#   The role must have least-privilege EKS access; the cluster's aws-auth/access entry must map it.
+# - Confirm AWS_REGION, EKS_CLUSTER_NAME and K8S_NAMESPACE below. Replace my-cluster if that is
+#   only a sample value. Configure required reviewers on the production GitHub Environment if desired.
+# - IMAGE_NAME and the QA manifest path must point to the same image repository/source used by QA.
+# Keep secrets in GitHub Secrets and non-sensitive settings in GitHub Variables.
+
 on:
   push:
     branches:
@@ -15,10 +29,12 @@ on:
 permissions:
   contents: read
 
+# Shared PROD image setting. AWS/EKS deployment settings are scoped to the deploy job below.
 env:
   IMAGE_NAME: ashutoshnagpure21/nodejs-app
 
 jobs:
+  # Reads the immutable image tag from the qa branch manifest, validates it, pulls that exact image from Docker Hub, and pushes a prod-<QA SHA> tag. This promotes the tested artifact without rebuilding it. The production environment currently gates this promotion job.
   promote-image-to-prod:
     name: Promote the QA image to production
     runs-on: ubuntu-latest
@@ -77,6 +93,7 @@ jobs:
           docker tag "$QA_IMAGE" "$PROD_IMAGE"
           docker push "$PROD_IMAGE"
 
+  # Pins the promoted immutable image in the production deployment manifest and commits the change to main. The output commit SHA is passed forward so deployment uses exactly the manifest revision just updated.
   update-prod-manifest:
     name: Pin the promoted image in the PROD manifest
     needs: promote-image-to-prod
@@ -119,6 +136,7 @@ jobs:
 
           echo "commit_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
+  # Uses GitHub OIDC to assume the PROD AWS role, configures kubectl for EKS, checks required cluster resources/secrets/service account, applies database manifests, waits for MySQL, then applies app manifests and verifies rollout.
   deploy-to-k8s:
     name: Deploy production manifests to EKS
     needs: update-prod-manifest
@@ -127,8 +145,11 @@ jobs:
       contents: read
       id-token: write
     env:
+      # PROD AWS region; change only when the production EKS cluster is elsewhere.
       AWS_REGION: ap-south-1
+      # PLACEHOLDER: replace if the production EKS cluster is not actually named my-cluster.
       EKS_CLUSTER_NAME: my-cluster
+      # Namespace for production workloads; it must already exist.
       K8S_NAMESPACE: prod
 
     steps:
