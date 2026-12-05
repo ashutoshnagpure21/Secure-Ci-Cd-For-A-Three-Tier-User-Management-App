@@ -4,6 +4,19 @@ A portfolio project showing a web client, API, and relational database on Kubern
 
 > **Security and accuracy:** This guide omits personal details, account IDs, live hostnames, role ARNs, credentials, tokens, and private key contents. It distinguishes repository-verified configuration from AWS/GitHub prerequisites and optional examples.
 
+## QA rollback drill
+
+**Status — planned.** Recovery time and user-visible impact have yet to be measured.
+
+1. In a disposable QA namespace, record the release commit, running image digest, Deployment revision and the result of a synthetic `GET /api/users` request. Confirm the previous ReplicaSet is available for rollback.
+2. In the QA copy of `deployment/nodejs-app`, introduce a readiness probe that fails on the new revision. Record the UTC start time, ready replica count and rollout status. Keep a synthetic read request running to observe whether the previous replicas continue serving traffic.
+3. Restore the known-good revision, wait for the Deployment to become available, and repeat the same request. Check the running image and reconcile the QA manifest with the restored configuration.
+4. Attach redacted rollout events and HTTP results to the run record. Report recovery time from rollback initiation to the first successful request served by the restored revision. Record failed requests separately, since a stalled rollout can leave the previous revision serving traffic.
+
+| Release / run | Baseline image and revision | Rollback initiated (UTC) | Restored revision verified (UTC) | Failed / total requests | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| Pending QA run | — | — | — | — | — |
+
 ## Repository structure
 
 This tree reflects the committed main branch. Monitoring/ is now committed and contains Prometheus, Loki, Alloy, Grafana, and installer files. Review the [observability runbook](docs/observability-runbook.md) before use.
