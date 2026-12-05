@@ -1,4 +1,4 @@
-# 3-Tier User Management on Amazon EKS
+# Secure CI/CD for a Three-Tier User Management App
 
 A portfolio project showing a web client, API, and relational database on Kubernetes, with QA and production delivery workflows. The committed repository includes Docker packaging, GitHub Actions scans and image workflows, AWS Secrets Manager references through External Secrets Operator, EKS storage, and ALB Ingress manifests.
 
